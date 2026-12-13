@@ -1,0 +1,7 @@
+$kind: http-request
+name: Ping API
+url: "{{base_url}}/konser/1"
+method: GET
+headers:
+  Accept: application/json
+order: 1000

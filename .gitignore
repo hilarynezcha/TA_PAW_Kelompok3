@@ -1,0 +1,10 @@
+﻿.env
+vendor/
+node_modules/
+tiketwar/.env
+tiketwar/vendor/
+tiketwar/node_modules/
+tiketwar/public/storage
+tiketwar/storage/app/public/posters/
+tiketwar-react/.env
+tiketwar-react/node_modules/

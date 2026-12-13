@@ -1,0 +1,12 @@
+$kind: collection
+variables:
+  base_url: ""
+  token: ""
+  admin_email: ""
+  admin_password: ""
+auth:
+  - id: 8cd6fa12-df73-41fa-a840-612e6d770c05
+    type: bearer
+    name: Bearer Token
+    credentials:
+      token: "{{token}}"

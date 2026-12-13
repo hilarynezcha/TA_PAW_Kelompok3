@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{base_url}}/konser/1/pesanan"
+method: POST
+headers:
+  Accept: application/json
+body:
+  type: json
+  content: "{\r
+
+    \    \"nama_pemesan\": \"Uji Audit\",\r
+
+    \    \"email\": \"audit@mail.test\",\r
+
+    \    \"jumlah\": 1,\r
+
+    \    \"total\": 1,\r
+
+    \    \"status\": \"lunas\"\r
+
+    }\r\n"
+order: 6000
