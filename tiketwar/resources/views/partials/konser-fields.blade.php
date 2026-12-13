@@ -53,12 +53,28 @@
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
     </div>
+</div>
 
-    <div class="mb-3">
+<div class="mb-3">
     <label for="deskripsi" class="form-label">Deskripsi Konser</label>
     <textarea name="deskripsi" id="deskripsi" class="form-control @error('deskripsi') is-invalid @enderror">{{ old('deskripsi', $konser->deskripsi ?? '') }}</textarea>
     @error('deskripsi')
         <div class="invalid-feedback">{{ $message }}</div>
     @enderror
-    </div>
+</div>
+
+<div class="mb-3">
+    <label for="poster" class="form-label">Poster Konser</label>
+    <input type="file" name="poster" id="poster" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="form-control @error('poster') is-invalid @enderror">
+    <div class="form-text">Opsional. Format yang diterima: JPG, JPEG, PNG, atau WEBP (maksimal 2 MB).</div>
+    @error('poster')
+        <div class="invalid-feedback">{{ $message }}</div>
+    @enderror
+
+    @isset($konser)
+        <div class="mt-2">
+            <small class="text-muted d-block mb-1">Poster saat ini:</small>
+            <img src="{{ $konser->poster_url }}" alt="Poster {{ $konser->nama }}" class="rounded border" style="width: 110px; height: 145px; object-fit: cover;">
+        </div>
+    @endisset
 </div>
