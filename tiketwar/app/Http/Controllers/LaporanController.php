@@ -14,26 +14,84 @@ class LaporanController extends Controller
     public function index(Request $request): View
     {
         $daftarPesanan = $this->pesananTerfilter($request)->latest()->get();
-        $totalPesanan = Pesanan::count();
-        $pendapatan = Pesanan::where('status', Pesanan::LUNAS)->sum('total');
-        $perStatus = Pesanan::select('status', DB::raw('count(*) as jumlah'))
-            ->groupBy('status')
-            ->pluck('jumlah', 'status');
+
+        $totalPesanan = $daftarPesanan->count();
+        $pendapatan = $daftarPesanan
+            ->where('status', Pesanan::LUNAS)
+            ->sum('total');
+
+        $perStatus = $daftarPesanan->countBy('status');
+
+        // Grafik jumlah tiket terjual per konser (hanya pesanan lunas)
+        $grafikKonser = $daftarPesanan
+            ->where('status', Pesanan::LUNAS)
+            ->groupBy(fn ($pesanan) => $pesanan->konser->nama)
+            ->map(fn ($pesanan) => $pesanan->sum('jumlah'));
+
+        // Grafik jumlah pesanan berdasarkan status
+        $grafikStatus = $perStatus;
 
         return view('laporan', compact(
-            'daftarPesanan', 'totalPesanan', 'pendapatan', 'perStatus'
+            'daftarPesanan',
+            'totalPesanan',
+            'pendapatan',
+            'perStatus',
+            'grafikKonser',
+            'grafikStatus'
         ));
     }
 
-        public function pdf(Request $request)
+    public function pdf(Request $request)
     {
         $daftarPesanan = $this->pesananTerfilter($request)->latest()->get();
-        $pendapatan = $daftarPesanan->where('status', Pesanan::LUNAS)->sum('total');
+        $pendapatan = $daftarPesanan
+            ->where('status', Pesanan::LUNAS)
+            ->sum('total');
 
         $pdf = Pdf::loadView('laporan-pdf', compact('daftarPesanan', 'pendapatan'))
             ->setPaper('a4', 'portrait');
 
         return $pdf->download('laporan-pesanan.pdf');
+    }
+
+    public function export(Request $request)
+    {
+        $daftarPesanan = $this->pesananTerfilter($request)->latest()->get();
+
+        return response()->streamDownload(function () use ($daftarPesanan) {
+            $handle = fopen('php://output', 'w');
+
+            // BOM agar CSV terbaca dengan benar oleh Microsoft Excel
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            fputcsv($handle, [
+                'No',
+                'Nama Pemesan',
+                'Email',
+                'Konser',
+                'Tanggal Pesan',
+                'Jumlah Tiket',
+                'Total Bayar',
+                'Status',
+            ]);
+
+            foreach ($daftarPesanan as $index => $pesanan) {
+                fputcsv($handle, [
+                    $index + 1,
+                    $pesanan->nama_pemesan,
+                    $pesanan->email,
+                    $pesanan->konser->nama,
+                    $pesanan->created_at->format('d-m-Y H:i'),
+                    $pesanan->jumlah,
+                    $pesanan->total,
+                    $pesanan->status,
+                ]);
+            }
+
+            fclose($handle);
+        }, 'laporan-penjualan.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
     }
 
     private function pesananTerfilter(Request $request): Builder
