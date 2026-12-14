@@ -25,4 +25,9 @@ class Pesanan extends Model
     {
         return $this->belongsTo(Konser::class);
     }
+
+    public function kodePromo(): BelongsTo
+    {
+        return $this->belongsTo(KodePromo::class);
+    }
 }
