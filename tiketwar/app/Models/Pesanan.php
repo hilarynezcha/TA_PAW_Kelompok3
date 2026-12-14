@@ -19,10 +19,17 @@ class Pesanan extends Model
         'harga_satuan',
         'total',
         'status',
+        'kode_promo_id',
+        'potongan_harga',
     ];
 
     public function konser(): BelongsTo
     {
         return $this->belongsTo(Konser::class);
+    }
+
+    public function kodePromo(): BelongsTo
+    {
+        return $this->belongsTo(KodePromo::class);
     }
 }

@@ -11,6 +11,7 @@
 
         @auth
             <li class="nav-item"><a class="nav-link" href="{{ route('pesanan.index') }}">Pesanan</a></li>
+            <li class="nav-item"><a class="nav-link {{ request()->routeIs('promo.*') ? 'active' : '' }}" href="{{ route('promo.index') }}">Kode Promo</a></li>
             <li class="nav-item"><a class="nav-link" href="{{ route('laporan.index') }}">Laporan</a></li>
         @endauth
 

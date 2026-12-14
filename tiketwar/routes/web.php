@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\KodePromoController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\KonserController;
 use App\Http\Controllers\LaporanController;
@@ -82,5 +83,19 @@ Route::middleware('auth')->group(function () {
         ->name('laporan.pdf');
     Route::get('/laporan/export', [LaporanController::class, 'export'])
         ->name('laporan.export');
+
+    // Kelola kode promo
+    Route::get('/promo', [KodePromoController::class, 'index'])
+        ->name('promo.index');
+    Route::get('/promo/create', [KodePromoController::class, 'create'])
+        ->name('promo.create');
+    Route::post('/promo', [KodePromoController::class, 'store'])
+        ->name('promo.store');
+    Route::get('/promo/{promo}/edit', [KodePromoController::class, 'edit'])
+        ->whereNumber('promo')->name('promo.edit');
+    Route::put('/promo/{promo}', [KodePromoController::class, 'update'])
+        ->whereNumber('promo')->name('promo.update');
+    Route::delete('/promo/{promo}', [KodePromoController::class, 'destroy'])
+        ->whereNumber('promo')->name('promo.destroy');
 });
 

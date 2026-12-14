@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\KodePromo;
 use App\Models\Konser;
 use App\Models\Pesanan;
 use Illuminate\Http\RedirectResponse;
@@ -12,9 +13,9 @@ use Illuminate\View\View;
 
 class PesananController extends Controller
 {
-        public function index(): View
+    public function index(): View
     {
-        $daftarPesanan = Pesanan::with('konser')->latest()->get();
+        $daftarPesanan = Pesanan::with(['konser', 'kodePromo'])->latest()->get();
         return view('pesanan', compact('daftarPesanan'));
     }
 
@@ -29,9 +30,12 @@ class PesananController extends Controller
             'nama_pemesan' => ['required', 'string', 'max:100'],
             'email'        => ['required', 'email', 'max:100'],
             'jumlah'       => ['required', 'integer', 'min:1'],
+            'kode_promo'   => ['nullable', 'string', 'max:50'],
         ]);
 
-        DB::transaction(function () use ($konser, $data) {
+        $kodeInput = strtoupper(trim((string) ($data['kode_promo'] ?? '')));
+
+        DB::transaction(function () use ($konser, $data, $kodeInput) {
             $terkunci = Konser::lockForUpdate()->findOrFail($konser->id);
 
             if ($data['jumlah'] > $terkunci->sisa) {
@@ -40,24 +44,57 @@ class PesananController extends Controller
                 ]);
             }
 
+            $promo = null;
+            if ($kodeInput !== '') {
+                $promo = KodePromo::where('kode', $kodeInput)->lockForUpdate()->first();
+
+                if (! $promo) {
+                    throw ValidationException::withMessages([
+                        'kode_promo' => 'Kode promo tidak dikenal.',
+                    ]);
+                }
+
+                $alasanTidakValid = $promo->cekAlasanTidakValid();
+                if ($alasanTidakValid !== null) {
+                    throw ValidationException::withMessages([
+                        'kode_promo' => $alasanTidakValid,
+                    ]);
+                }
+            }
+
+            $subtotal = $terkunci->harga * $data['jumlah'];
+            $potongan = 0;
+
+            if ($promo) {
+                $potongan = min($subtotal, $promo->hitungPotongan($subtotal));
+            }
+
+            $totalAkhir = max(0, $subtotal - $potongan);
+
             Pesanan::create([
-                'konser_id'    => $terkunci->id,
-                'nama_pemesan' => $data['nama_pemesan'],
-                'email'        => $data['email'],
-                'jumlah'       => $data['jumlah'],
-                'harga_satuan' => $terkunci->harga,
-                'total'        => $terkunci->harga * $data['jumlah'],
-                'status'       => Pesanan::MENUNGGU_BAYAR,
+                'konser_id'      => $terkunci->id,
+                'nama_pemesan'   => $data['nama_pemesan'],
+                'email'          => $data['email'],
+                'jumlah'         => $data['jumlah'],
+                'harga_satuan'   => $terkunci->harga,
+                'total'          => $totalAkhir,
+                'status'         => Pesanan::MENUNGGU_BAYAR,
+                'kode_promo_id'  => $promo?->id,
+                'potongan_harga' => $potongan,
             ]);
 
             $terkunci->decrement('sisa', $data['jumlah']);
+
+            if ($promo) {
+                $promo->increment('terpakai');
+            }
         });
 
         return redirect()->route('pesanan.index')
             ->with('success', 'Pesanan berhasil dibuat. Status: menunggu bayar.');
     }
 
-        public function bayar(Pesanan $pesanan): RedirectResponse
+    public function bayar(Pesanan $pesanan): RedirectResponse
     {
         $berhasil = DB::transaction(function () use ($pesanan) {
             $terkunci = Pesanan::lockForUpdate()->findOrFail($pesanan->id);
@@ -91,6 +128,13 @@ class PesananController extends Controller
             Konser::lockForUpdate()->findOrFail($terkunci->konser_id)
                 ->increment('sisa', $terkunci->jumlah);
 
+            if ($terkunci->kode_promo_id) {
+                $promoTerkunci = KodePromo::lockForUpdate()->find($terkunci->kode_promo_id);
+                if ($promoTerkunci && $promoTerkunci->terpakai > 0) {
+                    $promoTerkunci->decrement('terpakai');
+                }
+            }
+
             $terkunci->update(['status' => Pesanan::BATAL]);
             return true;
         });
@@ -101,7 +145,6 @@ class PesananController extends Controller
         }
 
         return redirect()->route('pesanan.index')
-            ->with('success', 'Pesanan dibatalkan dan stok dikembalikan.');
+            ->with('success', 'Pesanan dibatalkan, stok tiket dan kuota promo dikembalikan.');
     }
-
 }
