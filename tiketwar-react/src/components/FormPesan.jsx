@@ -3,7 +3,7 @@ import { buatPesanan } from '../services/api';
 import Pemberitahuan from './Pemberitahuan';
 import { formatRupiah } from '../utils/format';
 
-const FORM_AWAL = { nama_pemesan: '', email: '', jumlah: 1 };
+const FORM_AWAL = { nama_pemesan: '', email: '', jumlah: 1, kode_promo: '' };
 
 export default function FormPesan({ konser, onBerhasil }) {
   const [form, setForm] = useState(FORM_AWAL);
@@ -33,6 +33,7 @@ export default function FormPesan({ konser, onBerhasil }) {
         nama_pemesan: form.nama_pemesan,
         email: form.email,
         jumlah: form.jumlah === '' ? null : Number(form.jumlah),
+        kode_promo: form.kode_promo.trim() || null,
       });
       setPesanan(hasil);
       setForm(FORM_AWAL);
@@ -55,7 +56,10 @@ export default function FormPesan({ konser, onBerhasil }) {
       {pesanan && (
         <Pemberitahuan jenis="sukses">
           Pesanan #{pesanan.id} berhasil dibuat. Total{' '}
-          {formatRupiah(pesanan.total)}, status {pesanan.status.replace('_', ' ')}.
+          {formatRupiah(pesanan.total)}
+          {pesanan.potongan_harga > 0 &&
+            ` (hemat ${formatRupiah(pesanan.potongan_harga)} dengan promo ${pesanan.kode_promo})`}
+          , status {pesanan.status.replace('_', ' ')}.
         </Pemberitahuan>
       )}
 
@@ -97,6 +101,20 @@ export default function FormPesan({ konser, onBerhasil }) {
         />
         {errors.jumlah && (
           <small className="salah">{errors.jumlah[0]}</small>
+        )}
+      </label>
+
+      <label>
+        Kode promo (opsional)
+        <input
+          name="kode_promo"
+          value={form.kode_promo}
+          onChange={ubah}
+          style={{ textTransform: 'uppercase' }}
+          placeholder="Contoh: HEMAT50K"
+        />
+        {errors.kode_promo && (
+          <small className="salah">{errors.kode_promo[0]}</small>
         )}
       </label>
 

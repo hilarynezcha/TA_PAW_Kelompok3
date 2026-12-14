@@ -71,6 +71,8 @@ class LaporanController extends Controller
                 'Konser',
                 'Tanggal Pesan',
                 'Jumlah Tiket',
+                'Kode Promo',
+                'Potongan',
                 'Total Bayar',
                 'Status',
             ]);
@@ -83,6 +85,8 @@ class LaporanController extends Controller
                     $pesanan->konser->nama,
                     $pesanan->created_at->format('d-m-Y H:i'),
                     $pesanan->jumlah,
+                    $pesanan->kodePromo?->kode ?? '-',
+                    $pesanan->potongan_harga ?? 0,
                     $pesanan->total,
                     $pesanan->status,
                 ]);
@@ -96,7 +100,7 @@ class LaporanController extends Controller
 
     private function pesananTerfilter(Request $request): Builder
     {
-        return Pesanan::with('konser')
+        return Pesanan::with(['konser', 'kodePromo'])
             ->when($request->query('status'), function ($query, $status) {
                 $query->where('status', $status);
             })
