@@ -43,7 +43,19 @@
         @error('jumlah')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
-        <div class="form-text">Total harga dihitung otomatis oleh server.</div>
+    </div>
+
+    <div class="mb-3">
+        <label for="kode_promo" class="form-label">Kode Promo (Opsional)</label>
+        <input type="text" name="kode_promo" id="kode_promo"
+            class="form-control @error('kode_promo') is-invalid @enderror"
+            style="text-transform: uppercase;"
+            value="{{ old('kode_promo') }}"
+            placeholder="Contoh: HEMAT50K">
+        @error('kode_promo')
+            <div class="invalid-feedback">{{ $message }}</div>
+        @enderror
+        <div class="form-text">Potongan dan total akhir dihitung otomatis oleh server.</div>
     </div>
 
     <button type="submit" class="btn btn-primary">Pesan Sekarang</button>

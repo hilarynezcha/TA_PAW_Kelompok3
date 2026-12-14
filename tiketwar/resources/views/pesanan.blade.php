@@ -13,6 +13,7 @@
             <th>Pemesan</th>
             <th>Konser</th>
             <th>Jumlah</th>
+            <th>Promo / Potongan</th>
             <th>Total</th>
             <th>Status</th>
             <th>Aksi</th>
@@ -29,6 +30,14 @@
             </td>
             <td>{{ $pesanan->konser->nama }}</td>
             <td>{{ $pesanan->jumlah }}</td>
+            <td>
+                @if ($pesanan->potongan_harga > 0)
+                    <span class="badge bg-info text-dark">{{ $pesanan->kodePromo?->kode ?? 'PROMO' }}</span><br>
+                    <small class="text-success">-Rp{{ number_format($pesanan->potongan_harga, 0, ',', '.') }}</small>
+                @else
+                    <span class="text-muted">-</span>
+                @endif
+            </td>
             <td>Rp{{ number_format($pesanan->total, 0, ',', '.') }}</td>
             <td>
                 @include('partials.badge-status', ['status' => $pesanan->status])
@@ -54,7 +63,7 @@
         </tr>
         @empty
         <tr>
-            <td colspan="8" class="text-center">Belum ada pesanan.</td>
+            <td colspan="9" class="text-center">Belum ada pesanan.</td>
         </tr>
         @endforelse
     </tbody>
