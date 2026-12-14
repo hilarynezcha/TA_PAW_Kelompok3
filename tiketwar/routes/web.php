@@ -80,5 +80,7 @@ Route::middleware('auth')->group(function () {
         ->name('laporan.index');
     Route::get('/laporan/pdf', [LaporanController::class, 'pdf'])
         ->name('laporan.pdf');
+    Route::get('/laporan/export', [LaporanController::class, 'export'])
+        ->name('laporan.export');
 });
 
